@@ -4,13 +4,13 @@ Lanzador, instalador y actualizador de escritorio para **Hermes Agent** en Linux
 Hermes en una ventana propia (WebKitGTK), sin consola, y conserva los datos de Hermes en
 `~/.hermes`.
 
-**Estado:** versión **0.0.2**. App independiente de DSH DKN: no la requiere y no instala
+**Estado:** versión **0.0.3**. App independiente de DSH DKN: no la requiere y no instala
 DSH. La lógica es propia; la interfaz reutiliza la estructura visual de DSH DKN (MIT, mismo
 autor).
 
 **Autor:** [HarveyDKN](https://github.com/HarveyDKN) · **Licencia:** MIT (ver `LICENSE`).
 
-## Qué incluye 0.0.2
+## Qué incluye 0.0.3
 
 - Ventana GTK3 + WebKitGTK con interfaz local propia.
 - Detección de Hermes Agent, versión y estado del gateway.
@@ -22,6 +22,9 @@ autor).
 - **Volver a la versión anterior** desde el último punto de restauración.
 - **Instalar Hermes Agent** con el instalador oficial si no existe.
 - **Instalar Hermes DKN** en `~/.local/share/hermes-dkn` con lanzador `.desktop` e icono.
+- **Comprobar si hay una nueva versión del lanzador** en GitHub, con aviso discreto y
+  botón **Actualizar**; la actualización descarga el AppImage, verifica su SHA256, lo instala
+  y reinicia.
 - Respeta un gateway externo; solo detiene el que arrancó la app.
 - Sin autostart ni actualizaciones silenciosas.
 
@@ -62,7 +65,7 @@ encuentra). Si el entorno no permite FUSE, el script usa `--appimage-extract-and
 
 Salida:
 
-- `dist/Hermes-DKN-0.0.2-x86_64.AppImage`
+- `dist/Hermes-DKN-0.0.3-x86_64.AppImage`
 - `dist/SHA256SUMS`
 
 Normalmente el AppImage se ejecuta directo: FUSE lo monta y lo lanza. En este equipo
@@ -73,7 +76,7 @@ especial.
 un temporal y la ejecuta sin montarla. Es la misma app, pero arranca más lento:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.2-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.3-x86_64.AppImage
 ```
 
 Para usar un `appimagetool` ya instalado:
@@ -101,6 +104,14 @@ APPIMAGETOOL=/ruta/a/appimagetool ./scripts/package-appimage.sh
 - [Decisiones](docs/DECISIONES.md)
 - [Pruebas](docs/PRUEBAS.md)
 
+## Cambios de 0.0.3
+
+- Comprobación remota de la release del lanzador al arrancar, cacheada 24 h.
+- Aviso discreto de versión disponible en la tarjeta de Hermes DKN.
+- Botón **Actualizar** que descarga, verifica SHA256, instala y reinicia.
+- Enlace secundario **Ver release**.
+- `--check-launcher` y `--update-launcher` para diagnóstico sin ventana.
+
 ## Cambios de 0.0.2
 
 - Corregido el arranque desde el lanzador de aplicaciones: el `.desktop` pasa `--launcher`
@@ -111,13 +122,12 @@ APPIMAGETOOL=/ruta/a/appimagetool ./scripts/package-appimage.sh
   Hermes DKN.
 - Añadido `--install` para instalar/actualizar Hermes DKN desde terminal sin abrir la UI.
 
-## Pendiente de 0.0.2
+## Pendiente de 0.0.3
 
 - Probar una actualización real de Hermes y un rollback real.
 - Probar el instalador oficial de Hermes desde un equipo limpio.
 - Probar la webapp de Hermes en WebKitGTK (micrófono, archivos, portapapeles, descargas).
-- Comprobación de releases de la propia app; por ahora se actualiza reinstalando el nuevo
-  AppImage con **Instalar Hermes DKN**.
+- Probar una actualización real del lanzador desde una release publicada.
 - Validar el comportamiento con `webapp.enabled: false` y gateway apagado.
 
 ## Autor y licencia

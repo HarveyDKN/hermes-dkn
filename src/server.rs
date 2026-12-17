@@ -73,6 +73,13 @@ fn handle(app: &Arc<App>, mut request: Request) -> std::io::Result<()> {
         let body = serde_json::to_string(&app.status()).unwrap_or_else(|_| "{}".into());
         return respond(request, 200, "application/json", body.into_bytes());
     }
+    if is_get && path == "/api/update" {
+        if !token_ok(&query, app) {
+            return respond(request, 401, "application/json", b"{\"ok\":false,\"message\":\"Unauthorized\"}".to_vec());
+        }
+        let body = serde_json::to_string(&app.status()).unwrap_or_else(|_| "{}".into());
+        return respond(request, 200, "application/json", body.into_bytes());
+    }
     if is_get && path == "/api/log" {
         if !token_ok(&query, app) {
             return respond(request, 401, "application/json", b"{\"ok\":false,\"message\":\"Unauthorized\"}".to_vec());
@@ -135,6 +142,14 @@ fn run_action(app: &Arc<App>, action: &str) -> (bool, Option<String>, String) {
             app.install_app();
             let message = app.status().message;
             (true, None, message)
+        }
+        "update-launcher" => match app.update_launcher() {
+            Ok(message) => (true, None, message),
+            Err(error) => (false, None, error),
+        },
+        "open-release" => {
+            app.open_release();
+            (true, None, "Release abierta.".into())
         }
         "stop" => {
             app.stop_owned_gateway();

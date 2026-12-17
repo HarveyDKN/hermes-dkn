@@ -23,6 +23,24 @@ fn main() {
         let ok = selftest::run();
         std::process::exit(if ok { 0 } else { 1 });
     }
+    if args.iter().any(|arg| arg == "--check-launcher") {
+        let app = App::new();
+        app.check_launcher_update();
+        println!("{}", serde_json::to_string_pretty(&app.status()).unwrap_or_default());
+        return;
+    }
+    if args.iter().any(|arg| arg == "--update-launcher") {
+        let app = App::new();
+        app.check_launcher_update();
+        match app.update_launcher() {
+            Ok(message) => println!("{message}"),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if args.iter().any(|arg| arg == "--install") {
         let app = App::new();
         app.install_app();
@@ -31,6 +49,7 @@ fn main() {
     }
 
     let app = Arc::new(App::new());
+    app.start_update_check();
     let port = match server::start(app.clone()) {
         Ok(port) => port,
         Err(error) => {
@@ -117,7 +136,7 @@ fn print_help() {
     println!(
         "{APP_NAME} {BUNDLED_VERSION}\n\
          Lanzador, instalador y actualizador de Hermes Agent.\n\n\
-         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest] [--install]\n\n\
+         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest] [--install] [--check-launcher] [--update-launcher]\n\n\
          La interfaz se abre en una ventana propia. Hermes se conserva en ~/.hermes.\n\
          No se instala autostart ni se actualiza en silencio."
     );

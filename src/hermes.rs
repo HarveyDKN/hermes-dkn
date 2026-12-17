@@ -3,7 +3,7 @@
 //! No hay código de DSH DKN aquí. Todo se apoya en la CLI oficial de Hermes y en
 //! operaciones de archivo propias de esta app.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -11,7 +11,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const APP_NAME: &str = "Hermes DKN";
@@ -36,12 +36,32 @@ pub struct Status {
     pub gateway_owned: bool,
     pub app_installed: bool,
     pub restore_available: bool,
+    pub installed_version: Option<String>,
+    pub launcher_latest: Option<String>,
+    pub launcher_update_available: bool,
+    pub launcher_release_url: Option<String>,
+    pub launcher_asset_url: Option<String>,
+    pub launcher_sha_url: Option<String>,
+    pub launcher_asset_name: Option<String>,
+    pub launcher_checking: bool,
+    pub launcher_checked: bool,
     pub message: String,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct LauncherCache {
+    checked_at: u64,
+    version: String,
+    release_url: String,
+    asset_url: Option<String>,
+    asset_name: Option<String>,
+    sha_url: Option<String>,
 }
 
 pub struct Paths {
     pub home: PathBuf,
     pub app_log: PathBuf,
+    pub app_cache: PathBuf,
     pub app_bin: PathBuf,
     pub desktop: PathBuf,
     pub icon: PathBuf,
@@ -64,6 +84,7 @@ impl Paths {
         };
         let data = xdg("XDG_DATA_HOME", ".local/share");
         let app_data = data.join(APP_SLUG);
+        let cache = xdg("XDG_CACHE_HOME", ".cache");
         let state = xdg("XDG_STATE_HOME", ".local/state");
         let hermes_home = env::var_os("HERMES_HOME")
             .filter(|value| !value.is_empty())
@@ -71,6 +92,7 @@ impl Paths {
             .unwrap_or_else(|| home.join(".hermes"));
         Self {
             home,
+            app_cache: cache.join(APP_SLUG),
             app_log: state.join(APP_SLUG).join("hermes-dkn.log"),
             app_bin: app_data.join(APP_SLUG),
             desktop: data.join("applications").join(format!("{APP_SLUG}.desktop")),
@@ -238,13 +260,22 @@ impl App {
         let version = if installed { self.hermes_version() } else { None };
         let gateway = if installed { self.gateway_active() } else { false };
         let restore = self.latest_restore().is_some();
+        let installed_version = self.installed_version();
         if let Ok(mut status) = self.status.lock() {
             status.hermes_installed = installed;
             status.hermes_version = version.clone();
             status.gateway_active = gateway;
             status.gateway_owned = self.gateway_owned.load(Ordering::SeqCst);
             status.app_installed = self.app_installed();
+            status.installed_version = installed_version.clone();
             status.restore_available = restore;
+            if let Some(latest) = &status.launcher_latest {
+                let current = installed_version
+                    .as_deref()
+                    .unwrap_or(BUNDLED_VERSION)
+                    .to_string();
+                status.launcher_update_available = version_gt(latest, &current);
+            }
             if !installed {
                 status.latest_version = None;
                 status.update_available = false;
@@ -341,6 +372,135 @@ impl App {
         if self.gateway_owned.swap(false, Ordering::SeqCst) {
             let _ = self.run_hermes(&["gateway", "stop"]);
             self.log("Gateway propio detenido");
+        }
+    }
+
+    pub fn installed_version(&self) -> Option<String> {
+        let raw = fs::read_to_string(&self.paths.app_installed_marker).ok()?;
+        let value = serde_json::from_str::<serde_json::Value>(&raw).ok()?;
+        value.get("version").and_then(|v| v.as_str()).map(str::to_string)
+    }
+
+    /// Lanza la comprobación de release del lanzador en segundo plano.
+    pub fn start_update_check(self: &Arc<Self>) {
+        let app = self.clone();
+        std::thread::spawn(move || app.check_launcher_update());
+    }
+
+    pub fn check_launcher_update(&self) {
+        if let Ok(mut status) = self.status.lock() {
+            status.launcher_checking = true;
+        }
+        let cache_path = self.paths.app_cache.join("launcher-update.json");
+        if let Ok(raw) = fs::read_to_string(&cache_path) {
+            if let Ok(cache) = serde_json::from_str::<LauncherCache>(&raw) {
+                if now_secs().saturating_sub(cache.checked_at) < 24 * 60 * 60 {
+                    self.apply_launcher_cache(&cache);
+                    return;
+                }
+            }
+        }
+        match fetch_launcher_release() {
+            Ok(cache) => {
+                let _ = fs::create_dir_all(&self.paths.app_cache);
+                if let Ok(raw) = serde_json::to_string_pretty(&cache) {
+                    let _ = fs::write(&cache_path, raw);
+                }
+                self.apply_launcher_cache(&cache);
+            }
+            Err(error) => {
+                self.log(&format!("No se pudo comprobar la release del lanzador: {error}"));
+                if let Ok(mut status) = self.status.lock() {
+                    status.launcher_checking = false;
+                    status.launcher_checked = true;
+                }
+            }
+        }
+    }
+
+    fn apply_launcher_cache(&self, cache: &LauncherCache) {
+        let installed = self.installed_version().unwrap_or_else(|| BUNDLED_VERSION.to_string());
+        if let Ok(mut status) = self.status.lock() {
+            status.launcher_latest = Some(cache.version.clone());
+            status.launcher_release_url = Some(cache.release_url.clone());
+            status.launcher_asset_url = cache.asset_url.clone();
+            status.launcher_asset_name = cache.asset_name.clone();
+            status.launcher_sha_url = cache.sha_url.clone();
+            status.launcher_update_available = version_gt(&cache.version, &installed);
+            status.launcher_checking = false;
+            status.launcher_checked = true;
+            status.installed_version = Some(installed);
+        }
+    }
+
+    pub fn update_launcher(&self) -> Result<String, String> {
+        let status = self.status();
+        let version = status
+            .launcher_latest
+            .clone()
+            .ok_or_else(|| "No hay información de la nueva versión.".to_string())?;
+        if !status.launcher_update_available {
+            return Err("Hermes DKN ya está al día.".to_string());
+        }
+        let asset_url = status
+            .launcher_asset_url
+            .clone()
+            .ok_or_else(|| "La release no adjunta el AppImage esperado.".to_string())?;
+        let sha_url = status
+            .launcher_sha_url
+            .clone()
+            .ok_or_else(|| "La release no adjunta SHA256SUMS.".to_string())?;
+        let asset_name = status
+            .launcher_asset_name
+            .clone()
+            .ok_or_else(|| "La release no adjunta el nombre del AppImage.".to_string())?;
+        let directory = self.paths.app_cache.join("update").join(version.replace('/', "_"));
+        fs::create_dir_all(&directory).map_err(|error| format!("No se pudo crear la descarga: {error}"))?;
+        let asset_path = directory.join(&asset_name);
+        let sha_path = directory.join("SHA256SUMS");
+        download(&asset_url, &asset_path)?;
+        download(&sha_url, &sha_path)?;
+        let expected = expected_sha(&sha_path, &asset_name)?;
+        let actual = file_sha(&asset_path)?;
+        if !expected.eq_ignore_ascii_case(&actual) {
+            return Err(format!(
+                "El SHA256 del AppImage no coincide (esperado {expected}, obtenido {actual})."
+            ));
+        }
+        let _ = fs::set_permissions(&asset_path, fs::Permissions::from_mode(0o755));
+        let install = Command::new(&asset_path)
+            .arg("--install")
+            .env("APPIMAGE_EXTRACT_AND_RUN", "1")
+            .output()
+            .map_err(|error| format!("No se pudo ejecutar el nuevo AppImage: {error}"))?;
+        if !install.status.success() {
+            return Err(format!(
+                "El nuevo AppImage no pudo instalarse: {}",
+                last_line(&String::from_utf8_lossy(&install.stderr))
+            ));
+        }
+        let installed_now = self.installed_version().unwrap_or_default();
+        if installed_now != version {
+            return Err(format!("La instalación quedó en v{installed_now}, no en v{version}."));
+        }
+        self.log(&format!("Hermes DKN actualizado a {version}"));
+        self.set_message(&format!("Hermes DKN actualizado a v{version}. Reiniciando…"));
+        if env::var_os("HERMES_DKN_NO_RESTART").is_none() {
+            self.stop_owned_gateway();
+            let exe = self.paths.app_bin.display().to_string().replace('\'', "'\\''");
+            let _ = Command::new("sh")
+                .arg("-c")
+                .arg(format!("sleep 2; exec '{exe}' --launcher"))
+                .spawn();
+            std::process::exit(0);
+        }
+        self.refresh();
+        Ok(format!("Hermes DKN actualizado a v{version}."))
+    }
+
+    pub fn open_release(&self) {
+        if let Some(url) = self.status().launcher_release_url {
+            let _ = Command::new("xdg-open").arg(url).spawn();
         }
     }
 
@@ -600,6 +760,106 @@ impl App {
         self.set_message(&message);
         self.refresh();
     }
+}
+
+fn download(url: &str, destination: &Path) -> Result<(), String> {
+    let output = Command::new("curl")
+        .args(["-fsSL", "--connect-timeout", "5", "--max-time", "300", "-o"])
+        .arg(destination)
+        .arg(url)
+        .output()
+        .map_err(|error| format!("No se pudo descargar la actualización: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "No se pudo descargar la actualización: {}",
+            last_line(&String::from_utf8_lossy(&output.stderr))
+        ));
+    }
+    Ok(())
+}
+
+fn expected_sha(path: &Path, asset_name: &str) -> Result<String, String> {
+    let text = fs::read_to_string(path).map_err(|error| format!("No se pudo leer SHA256SUMS: {error}"))?;
+    let expected = text
+        .lines()
+        .find_map(|line| {
+            let mut pieces = line.split_whitespace();
+            let hash = pieces.next()?;
+            let name = pieces.next()?;
+            (name == asset_name).then(|| hash.to_string())
+        })
+        .ok_or_else(|| format!("SHA256SUMS no contiene a {asset_name}."))?;
+    Ok(expected)
+}
+
+fn file_sha(path: &Path) -> Result<String, String> {
+    let output = Command::new("sha256sum")
+        .arg(path)
+        .output()
+        .map_err(|error| format!("No se pudo calcular el SHA256: {error}"))?;
+    if !output.status.success() {
+        return Err("sha256sum falló.".to_string());
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    text.split_whitespace()
+        .next()
+        .map(str::to_string)
+        .ok_or_else(|| "sha256sum no devolvió un hash.".to_string())
+}
+
+fn fetch_launcher_release() -> Result<LauncherCache, String> {
+    let output = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--connect-timeout",
+            "4",
+            "--max-time",
+            "10",
+            "-H",
+            "User-Agent: Hermes-DKN",
+            "-H",
+            "Accept: application/vnd.github+json",
+            "https://api.github.com/repos/HarveyDKN/hermes-dkn/releases/latest",
+        ])
+        .output()
+        .map_err(|error| format!("curl falló: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "HTTP falló: {}",
+            last_line(&String::from_utf8_lossy(&output.stderr))
+        ));
+    }
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("Respuesta de GitHub inválida: {error}"))?;
+    parse_launcher_release(&value).ok_or_else(|| "La release no tiene un formato esperado.".to_string())
+}
+
+fn parse_launcher_release(value: &serde_json::Value) -> Option<LauncherCache> {
+    let tag = value.get("tag_name")?.as_str()?;
+    let version = tag.trim_start_matches('v').to_string();
+    let release_url = value.get("html_url")?.as_str()?.to_string();
+    let assets = value.get("assets")?.as_array()?;
+    let mut asset_url = None;
+    let mut asset_name = None;
+    let mut sha_url = None;
+    for asset in assets {
+        let name = asset.get("name").and_then(|v| v.as_str()).unwrap_or("");
+        let url = asset.get("browser_download_url").and_then(|v| v.as_str()).unwrap_or("");
+        if name.ends_with("-x86_64.AppImage") {
+            asset_url = Some(url.to_string());
+            asset_name = Some(name.to_string());
+        } else if name == "SHA256SUMS" {
+            sha_url = Some(url.to_string());
+        }
+    }
+    Some(LauncherCache {
+        checked_at: now_secs(),
+        version,
+        release_url,
+        asset_url,
+        asset_name,
+        sha_url,
+    })
 }
 
 fn is_executable(path: &Path) -> bool {

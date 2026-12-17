@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3] - 2026-12-17
+
+- Comprobación remota de la release del lanzador, cacheada 24 h.
+- Aviso discreto de versión disponible y botón **Actualizar**.
+- Descarga del AppImage, verificación SHA256, instalación y reinicio.
+- Enlace secundario **Ver release**.
+- `--check-launcher` y `--update-launcher` sin interfaz.
+
 ## [0.0.2] - 2026-12-17
 
 - Corregido el arranque desde el lanzador de aplicaciones: `--launcher` ya no se pasa a
