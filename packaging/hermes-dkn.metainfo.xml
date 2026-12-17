@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.dkn.HermesDkn</id>
+  <name>Hermes DKN</name>
+  <summary>Lanzador, instalador y actualizador de Hermes Agent</summary>
+  <description>
+    <p>Abre Hermes Agent en una ventana propia, lo instala y permite comprobar,
+    aplicar y revertir actualizaciones.</p>
+  </description>
+  <launchable type="desktop-id">hermes-dkn.desktop</launchable>
+  <url type="homepage">https://github.com/HarveyDKN/hermes-dkn</url>
+  <releases>
+    <release version="0.0.1" date="2026-12-16"/>
+  </releases>
+</component>

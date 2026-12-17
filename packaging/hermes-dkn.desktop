@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hermes DKN
+Comment=Lanzador, instalador y actualizador de Hermes Agent
+Exec=hermes-dkn
+Icon=hermes-dkn
+Terminal=false
+Categories=Development;Utility;
+StartupNotify=true

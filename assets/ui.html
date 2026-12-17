@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hermes DKN</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="mark" aria-hidden="true">H</div>
+      <div>
+        <p class="eyebrow">Hermes Agent · escritorio</p>
+        <h1>Tu agente, a un botón.</h1>
+        <p class="lede">Abre Hermes en una ventana propia, sin consola. Actualiza con calma: primero avisa, después decides.</p>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="card status-card">
+        <div class="card-head">
+          <h2>Estado</h2>
+          <button class="ghost" id="refresh" type="button">Recargar</button>
+        </div>
+        <dl class="status-list">
+          <div><dt>Hermes Agent</dt><dd id="hermes-version">—</dd></div>
+          <div><dt>Disponible</dt><dd id="latest-version">—</dd></div>
+          <div><dt>Gateway</dt><dd id="gateway-state">—</dd></div>
+          <div><dt>Hermes DKN</dt><dd id="app-version">—</dd></div>
+        </dl>
+        <button class="primary" id="launch" type="button">Abrir Hermes</button>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </article>
+
+      <article class="card actions-card">
+        <h2>Mantenimiento</h2>
+        <div class="actions">
+          <button id="check" type="button">Comprobar actualización</button>
+          <button id="update" class="warm" type="button" hidden>Actualizar Hermes</button>
+          <button id="rollback" class="danger" type="button" hidden>Volver a la versión anterior</button>
+          <button id="install-hermes" type="button" hidden>Instalar Hermes Agent</button>
+          <button id="install-app" type="button">Instalar Hermes DKN</button>
+        </div>
+        <p class="hint">Actualizar nunca es automático. El punto de restauración se conserva antes de tocar Hermes.</p>
+      </article>
+    </section>
+
+    <section class="card log-card">
+      <div class="card-head">
+        <h2>Registro</h2>
+        <span class="quiet">últimas operaciones</span>
+      </div>
+      <pre id="log" aria-live="polite">Cargando…</pre>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
