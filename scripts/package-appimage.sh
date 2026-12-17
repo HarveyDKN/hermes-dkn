@@ -11,7 +11,7 @@ APPDIR="$ROOT/.cache/appimage/${APP}.AppDir"
 TOOL="${APPIMAGETOOL:-$ROOT/.cache/tools/appimagetool-x86_64.AppImage}"
 
 echo "==> Compilando binario release"
-cargo build --release
+SYSROOT="${SYSROOT:-}" "$ROOT/scripts/build-binary.sh"
 
 mkdir -p "$ROOT/.cache/tools" "$ROOT/dist"
 if [ ! -x "$TOOL" ]; then

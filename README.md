@@ -24,18 +24,23 @@ código, no la requiere y no instala DSH.
 
 ## Compilar el binario
 
-Requisitos en Fedora:
+Si tienes las devel instaladas (Fedora):
 
 ```bash
 sudo dnf install gtk3-devel webkit2gtk4.1-devel pkgconf-pkg-config gcc
-```
-
-Luego:
-
-```bash
 cargo build --release
 ./target/release/hermes-dkn
 ```
+
+Si no las tienes, el script prepara un sysroot local sin tocar el sistema y compila:
+
+```bash
+./scripts/build-binary.sh
+./target/release/hermes-dkn
+```
+
+El script descarga los RPM de devel con `dnf`, los extrae en `.cache/build/sysroot` y usa
+ese sysroot para `cargo`. Se puede reutilizar con `SYSROOT=/ruta/al/sysroot` si ya existe.
 
 Prueba sin ventana:
 
