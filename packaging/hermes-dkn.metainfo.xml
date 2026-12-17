@@ -2,6 +2,7 @@
 <component type="desktop-application">
   <id>dev.dkn.HermesDkn</id>
   <name>Hermes DKN</name>
+  <developer_name>HarveyDKN</developer_name>
   <summary>Lanzador, instalador y actualizador de Hermes Agent</summary>
   <description>
     <p>Abre Hermes Agent en una ventana propia, lo instala y permite comprobar,

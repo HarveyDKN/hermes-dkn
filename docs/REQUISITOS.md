@@ -64,8 +64,8 @@ dependencias externas.
   ya existía; no instalar autostart.
 - **Mensaje claro:** estados de error visibles, sin dejar al usuario en un estado ambiguo.
 - **Independencia:** hermética respecto de DSH/DSH DKN. El AppImage se instala solo.
-- **Doctrina:** cumplir `z-DoctrinaDKN`, especialmente: un solo origen de verdad, reserva
-  antes de lo destructivo, sin copia de código entre proyectos, sin publicar sin autorización.
+- **Principios:** un solo origen de verdad, reserva antes de lo destructivo, operaciones
+  verificables, sin secretos ni datos personales en el repositorio.
 - **Pruebas:** todo flujo crítico tiene un selftest sin ventana con binarios falsos y una
   prueba manual documentada.
 

@@ -4,8 +4,11 @@ Lanzador, instalador y actualizador de escritorio para **Hermes Agent** en Linux
 Hermes en una ventana propia (WebKitGTK), sin consola, y conserva los datos de Hermes en
 `~/.hermes`.
 
-**Estado:** versión **0.0.2**. App independiente de DSH DKN: no comparte
-código, no la requiere y no instala DSH.
+**Estado:** versión **0.0.2**. App independiente de DSH DKN: no la requiere y no instala
+DSH. La lógica es propia; la interfaz reutiliza la estructura visual de DSH DKN (MIT, mismo
+autor).
+
+**Autor:** [HarveyDKN](https://github.com/HarveyDKN) · **Licencia:** MIT (ver `LICENSE`).
 
 ## Qué incluye 0.0.2
 
@@ -117,5 +120,11 @@ APPIMAGETOOL=/ruta/a/appimagetool ./scripts/package-appimage.sh
   AppImage con **Instalar Hermes DKN**.
 - Validar el comportamiento con `webapp.enabled: false` y gateway apagado.
 
-Las reglas de trabajo están en [AGENTS.md](AGENTS.md). La doctrina general sigue siendo
-`../z-DoctrinaDKN/`.
+## Autor y licencia
+
+- Autor: [HarveyDKN](https://github.com/HarveyDKN)
+- Licencia: MIT; texto completo en [LICENSE](LICENSE).
+- Hermes DKN no es un producto oficial de Nous Research. Hermes Agent es un proyecto de
+  Nous Research con su propia licencia.
+- La interfaz toma la estructura y el estilo de DSH DKN, proyecto del mismo autor también
+  publicado bajo MIT, con la paleta de Hermes DKN.

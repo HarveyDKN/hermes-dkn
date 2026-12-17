@@ -2,7 +2,7 @@
 
 | ID | Decisión | Motivo |
 |---|---|---|
-| D-01 | App y repo separados de DSH DKN; **sin copiar código** | Decisión de DKN; zapatero a su zapato. También cumple la doctrina de no duplicar por comodidad |
+| D-01 | App y repo separados de DSH DKN; lógica propia. La interfaz reutiliza la estructura visual de DSH DKN (MIT, mismo autor) con permiso | Decisión de DKN; zapatero a su zapato; se evita duplicar la lógica |
 | D-02 | Rust + GTK3 + WebKitGTK 4.1, AppImage | Misma familia técnica que DSH DKN, sin Electron; app pequeña y nativa |
 | D-03 | La interfaz del agente es la **webapp oficial de Hermes** | No duplicar UI ni lógica de chat; el webview solo la muestra |
 | D-04 | Actualizar = comprobar y avisar; aplicar solo con botón | DKN no quiere actualizaciones silenciosas ni sorpresas |
