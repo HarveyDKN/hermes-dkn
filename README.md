@@ -62,7 +62,12 @@ Salida:
 - `dist/Hermes-DKN-0.0.1-x86_64.AppImage`
 - `dist/SHA256SUMS`
 
-Para ejecutar un AppImage sin FUSE:
+Normalmente el AppImage se ejecuta directo: FUSE lo monta y lo lanza. En este equipo
+FUSE está disponible (`/dev/fuse`, `fusermount3`, `libfuse`), así que no hace falta nada
+especial.
+
+`APPIMAGE_EXTRACT_AND_RUN=1` es solo un recurso para equipos sin FUSE: extrae la imagen a
+un temporal y la ejecuta sin montarla. Es la misma app, pero arranca más lento:
 
 ```bash
 APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.1-x86_64.AppImage
