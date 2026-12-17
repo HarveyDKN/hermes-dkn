@@ -7,7 +7,7 @@ use crate::hermes::{
 
 pub fn run() -> bool {
     let mut checks: Vec<(&str, bool)> = Vec::new();
-    checks.push(("versión 0.0.1", BUNDLED_VERSION == "0.0.1"));
+    checks.push(("versión 0.0.2", BUNDLED_VERSION == "0.0.2"));
     checks.push(("parseo de versión", first_version("Hermes Agent v0.23.1") == Some("0.23.1".into())));
     checks.push((
         "parseo de actualización",
@@ -20,7 +20,7 @@ pub fn run() -> bool {
     ));
     checks.push(("puerto local", local_port("http://127.0.0.1:9120/webapp/launch") == Some(9120)));
     checks.push(("comparación de versiones", version_gt("1.0.6", "0.23.1")));
-    checks.push(("assets presentes", UI_HTML.contains("Abrir Hermes") && UI_CSS.contains("--accent") && !UI_JS.is_empty()));
+    checks.push(("assets presentes", UI_HTML.contains("Abrir Hermes") && UI_CSS.contains("--red") && !UI_JS.is_empty()));
 
     let mut ok = true;
     for (name, passed) in checks {

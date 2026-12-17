@@ -4,13 +4,13 @@ mod hermes;
 mod selftest;
 mod server;
 
-use hermes::{App, APP_ID, APP_NAME, BUNDLED_VERSION};
+use hermes::{App, APP_ID, APP_NAME, APP_SLUG, BUNDLED_VERSION};
 use std::sync::Arc;
 use webkit2gtk::{PermissionRequestExt, SettingsExt, WebView, WebViewExt};
 use gtk::prelude::*;
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--version" || arg == "-V") {
         println!("Hermes DKN {BUNDLED_VERSION}");
         return;
@@ -22,6 +22,12 @@ fn main() {
     if args.iter().any(|arg| arg == "--selftest") {
         let ok = selftest::run();
         std::process::exit(if ok { 0 } else { 1 });
+    }
+    if args.iter().any(|arg| arg == "--install") {
+        let app = App::new();
+        app.install_app();
+        println!("{}", app.status().message);
+        return;
     }
 
     let app = Arc::new(App::new());
@@ -39,7 +45,7 @@ fn main() {
     gtk_app.connect_activate(move |application| {
         build_window(application, app.clone(), ui_url.clone());
     });
-    gtk_app.run();
+    let _ = gtk_app.run_with_args(&[APP_SLUG]);
 }
 
 fn build_window(application: &gtk::Application, app: Arc<App>, ui_url: String) {
@@ -111,7 +117,7 @@ fn print_help() {
     println!(
         "{APP_NAME} {BUNDLED_VERSION}\n\
          Lanzador, instalador y actualizador de Hermes Agent.\n\n\
-         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest]\n\n\
+         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest] [--install]\n\n\
          La interfaz se abre en una ventana propia. Hermes se conserva en ~/.hermes.\n\
          No se instala autostart ni se actualiza en silencio."
     );

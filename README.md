@@ -4,10 +4,10 @@ Lanzador, instalador y actualizador de escritorio para **Hermes Agent** en Linux
 Hermes en una ventana propia (WebKitGTK), sin consola, y conserva los datos de Hermes en
 `~/.hermes`.
 
-**Estado:** versión **0.0.1** (MVP funcional). App independiente de DSH DKN: no comparte
+**Estado:** versión **0.0.2**. App independiente de DSH DKN: no comparte
 código, no la requiere y no instala DSH.
 
-## Qué incluye 0.0.1
+## Qué incluye 0.0.2
 
 - Ventana GTK3 + WebKitGTK con interfaz local propia.
 - Detección de Hermes Agent, versión y estado del gateway.
@@ -59,7 +59,7 @@ encuentra). Si el entorno no permite FUSE, el script usa `--appimage-extract-and
 
 Salida:
 
-- `dist/Hermes-DKN-0.0.1-x86_64.AppImage`
+- `dist/Hermes-DKN-0.0.2-x86_64.AppImage`
 - `dist/SHA256SUMS`
 
 Normalmente el AppImage se ejecuta directo: FUSE lo monta y lo lanza. En este equipo
@@ -70,7 +70,7 @@ especial.
 un temporal y la ejecuta sin montarla. Es la misma app, pero arranca más lento:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.1-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.2-x86_64.AppImage
 ```
 
 Para usar un `appimagetool` ya instalado:
@@ -98,7 +98,17 @@ APPIMAGETOOL=/ruta/a/appimagetool ./scripts/package-appimage.sh
 - [Decisiones](docs/DECISIONES.md)
 - [Pruebas](docs/PRUEBAS.md)
 
-## Pendiente de 0.0.1
+## Cambios de 0.0.2
+
+- Corregido el arranque desde el lanzador de aplicaciones: el `.desktop` pasa `--launcher`
+  y GTK lo rechazaba antes de abrir la ventana. Ahora el argumento se procesa en la app y
+  no llega a `GApplication`.
+- La instalación añade `TryExec` al lanzador.
+- Interfaz reemplazada por la estructura visual de DSH DKN, con paleta naranja/ámbar de
+  Hermes DKN.
+- Añadido `--install` para instalar/actualizar Hermes DKN desde terminal sin abrir la UI.
+
+## Pendiente de 0.0.2
 
 - Probar una actualización real de Hermes y un rollback real.
 - Probar el instalador oficial de Hermes desde un equipo limpio.

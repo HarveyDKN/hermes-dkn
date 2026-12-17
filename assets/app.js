@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
-const token = new URLSearchParams(location.search).get("t") || "";
-let current = null;
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+let status = null;
+let currentView = "launcher";
+let logVisible = false;
 
 async function api(path, payload) {
   const options = { method: payload ? "POST" : "GET", headers: {} };
@@ -8,57 +10,137 @@ async function api(path, payload) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(payload);
   }
-  const response = await fetch(`/api/${path}?t=${encodeURIComponent(token)}`, options);
+  const response = await fetch(`/api/${path}?t=${encodeURIComponent(TOKEN)}`, options);
   const data = await response.json().catch(() => ({ ok: false, message: "Respuesta inválida del servidor" }));
   if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
   return data;
 }
 
-function render(status) {
-  current = status;
-  $("hermes-version").textContent = status.hermes_installed
-    ? (status.hermes_version || "instalado")
-    : "no instalado";
-  $("latest-version").textContent = status.latest_version
-    ? status.latest_version
-    : (status.update_available ? "disponible" : "—");
-  $("gateway-state").textContent = status.gateway_active
-    ? (status.gateway_owned ? "activo (lo abrió la app)" : "activo (externo)")
-    : "detenido";
-  $("app-version").textContent = status.app_version || "—";
-  $("launch").disabled = !status.hermes_installed;
-  $("check").disabled = !status.hermes_installed;
-  $("update").hidden = !status.update_available;
-  $("rollback").hidden = !status.restore_available;
-  $("install-hermes").hidden = !!status.hermes_installed;
-  $("install-app").textContent = status.app_installed ? "Reinstalar Hermes DKN" : "Instalar Hermes DKN";
-  $("message").textContent = status.message || "";
+function setDot(id, kind) {
+  const dot = $(id);
+  if (dot) dot.className = `dot${kind ? " " + kind : ""}`;
 }
 
-async function refresh() {
+function toast(message, kind = "info") {
+  const element = $("toast");
+  element.textContent = message;
+  element.className = `toast show${kind === "error" ? " error" : kind === "success" ? " success" : ""}`;
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    element.className = "toast";
+  }, 4600);
+}
+
+function setLog(text) {
+  const value = text && text.trim() ? text : "Sin actividad todavía.";
+  $("log-output").textContent = value;
+  $("log-output-installer").textContent = value;
+}
+
+function render(s) {
+  status = s;
+  const installed = !!s.hermes_installed;
+  $("brand-sub").textContent = installed
+    ? `Hermes Agent ${s.hermes_version || ""}`.trim()
+    : "Hermes Agent no instalado";
+  $("version-pill").textContent = `v${s.app_version || "0.0.2"}`;
+  $("footer-version").textContent = `v${s.app_version || "0.0.2"}`;
+
+  $("btn-launch").hidden = !installed;
+  $("btn-launch").disabled = !installed;
+  $("btn-launch-install").hidden = installed;
+  $("btn-stop").hidden = !s.gateway_owned;
+
+  $("card-hermes").textContent = installed ? (s.hermes_version || "instalado") : "No instalado";
+  $("card-hermes-meta").textContent = installed
+    ? "Hermes Agent en este equipo"
+    : "Puedes instalarlo desde el instalador";
+
+  setDot("dot-update", s.update_available ? "warn" : s.latest_version ? "ok" : "");
+  $("text-update").textContent = s.update_available
+    ? `v${s.latest_version || "nueva"} disponible`
+    : s.latest_version
+      ? `v${s.latest_version}`
+      : "Sin comprobar";
+  $("card-update-meta").textContent = s.update_available
+    ? "Pulsa Actualizar en el instalador"
+    : "La comprobación es de solo lectura";
+
+  setDot("dot-gateway", s.gateway_active ? (s.gateway_owned ? "warn" : "ok") : "");
+  $("text-gateway").textContent = s.gateway_active
+    ? (s.gateway_owned ? "Activo (lo abrió la app)" : "Activo (externo)")
+    : "Detenido";
+  $("card-gateway-meta").textContent = s.gateway_active
+    ? (s.gateway_owned ? "Se detendrá al cerrar la app" : "La app no lo detendrá al cerrar")
+    : "Hermes lo arranca al abrirse";
+
+  $("card-app").textContent = s.app_installed ? "Instalado" : "No instalado";
+  $("card-app-meta").textContent = "~/.local/share/hermes-dkn";
+
+  const message = s.message || "Listo.";
+  $("launch-status").textContent = message;
+  $("launch-status").className = `launch-status${
+    /fall[oó]|error|no se pudo|no está/i.test(message) ? " bad" : /listo|instalad|actualizad|al día/i.test(message) ? " ok" : ""
+  }`;
+
+  $("installer-dot").className = `dot ${s.app_installed ? "ok" : "warn"}`;
+  $("installer-text").textContent = s.app_installed ? "Hermes DKN instalado" : "Hermes DKN no instalado";
+  $("installer-sub").textContent = s.app_installed
+    ? "Icono, lanzador y ventana propia ya están en tu sistema."
+    : "Instálalo para abrirlo desde el lanzador de aplicaciones.";
+  $("btn-install-label").textContent = s.app_installed ? "Reinstalar Hermes DKN" : "Instalar Hermes DKN";
+
+  $("agent-pill").textContent = installed ? `v${s.hermes_version || "instalado"}` : "No instalado";
+  $("agent-hint").textContent = installed
+    ? "Hermes Agent está disponible. Comprobar actualización solo consulta; actualizar crea un punto de restauración antes de tocar nada."
+    : "Hermes Agent todavía no está en este equipo. Puedes instalarlo con su instalador oficial.";
+  $("btn-install-hermes").hidden = installed;
+  $("btn-check").disabled = !installed;
+  $("btn-update").hidden = !s.update_available;
+  $("btn-rollback").hidden = !s.restore_available;
+  $("data-status").textContent = s.restore_available
+    ? "Hay un punto de restauración disponible para volver a la versión anterior."
+    : "No hay puntos de restauración guardados.";
+}
+
+function setView(next) {
+  currentView = next;
+  $("view-launcher").hidden = next !== "launcher";
+  $("view-installer").hidden = next !== "installer";
+  $("switch-view").textContent = next === "launcher" ? "Instalador" : "Lanzador";
+}
+
+function lock(locked) {
+  document.querySelectorAll("button").forEach((button) => {
+    if (!button.hidden) button.disabled = locked;
+  });
+}
+
+function setBusy(button, busy) {
+  if (!button) return;
+  button.classList.toggle("busy", busy);
+  const spinner = button.querySelector(".spinner");
+  if (spinner) spinner.style.display = busy ? "inline-block" : "none";
+  const icon = button.querySelector("svg.icon");
+  if (icon) icon.style.display = busy ? "none" : "";
+}
+
+async function refresh(silent = true) {
   try {
-    const status = await api("status");
-    render(status);
+    const next = await api("status");
+    render(next);
     const log = await api("log");
-    $("log").textContent = log.log || "";
+    setLog(log.log);
   } catch (error) {
-    $("message").textContent = error.message;
+    if (!silent) toast(error.message, "error");
   }
 }
 
-async function act(action) {
-  const labels = {
-    launch: "Preparando Hermes…",
-    check: "Comprobando actualización…",
-    update: "Actualizando Hermes. No cierres la ventana…",
-    rollback: "Restaurando la versión anterior…",
-    "install-hermes": "Instalando Hermes Agent. Puede tardar…",
-    "install-app": "Instalando Hermes DKN…",
-  };
-  $("message").textContent = labels[action] || "Trabajando…";
-  for (const id of ["launch", "check", "update", "rollback", "install-hermes", "install-app", "refresh"]) {
-    $(id).disabled = true;
-  }
+async function act(action, options = {}) {
+  if (options.confirmText && !window.confirm(options.confirmText)) return;
+  const button = options.button || null;
+  setBusy(button, true);
+  lock(true);
   try {
     const result = await api("action", { action });
     if (result.url) {
@@ -66,24 +148,76 @@ async function act(action) {
       return;
     }
     if (result.status) render(result.status);
-    $("message").textContent = result.message || (result.ok ? "Listo" : "No se pudo completar");
-    if (result.ok) await refresh();
+    if (result.message) toast(result.message, result.ok ? "success" : "error");
+    await refresh();
   } catch (error) {
-    $("message").textContent = error.message;
+    toast(error.message, "error");
   } finally {
-    $("refresh").disabled = false;
-    if (current) {
-      $("launch").disabled = !current.hermes_installed;
-      $("check").disabled = !current.hermes_installed;
-    }
+    setBusy(button, false);
+    lock(false);
+    if (status) render(status);
   }
 }
 
-for (const [id, action] of [
-  ["launch", "launch"], ["check", "check"], ["update", "update"],
-  ["rollback", "rollback"], ["install-hermes", "install-hermes"],
-  ["install-app", "install-app"], ["refresh", "refresh"],
-]) {
-  $(id).addEventListener("click", () => (action === "refresh" ? refresh() : act(action)));
+async function copyLog() {
+  const text = $("log-output").textContent || "";
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Registro copiado.", "success");
+  } catch (_) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+    toast("Registro copiado.", "success");
+  }
 }
+
+$("btn-launch").addEventListener("click", () => act("launch", { button: $("btn-launch") }));
+$("btn-stop").addEventListener("click", () => act("stop", { button: $("btn-stop") }));
+$("btn-launch-install").addEventListener("click", () =>
+  act("install-hermes", {
+    button: $("btn-launch-install"),
+    confirmText: "¿Instalar Hermes Agent con su instalador oficial? Puede tardar unos minutos.",
+  })
+);
+$("btn-install-hermes").addEventListener("click", () =>
+  act("install-hermes", {
+    button: $("btn-install-hermes"),
+    confirmText: "¿Instalar Hermes Agent con su instalador oficial? Puede tardar unos minutos.",
+  })
+);
+$("btn-check").addEventListener("click", () => act("check", { button: $("btn-check") }));
+$("btn-update").addEventListener("click", () =>
+  act("update", {
+    button: $("btn-update"),
+    confirmText: "¿Actualizar Hermes Agent? Se guardará un punto de restauración antes de actualizar.",
+  })
+);
+$("btn-rollback").addEventListener("click", () =>
+  act("rollback", {
+    button: $("btn-rollback"),
+    confirmText: "¿Volver a la versión anterior de Hermes Agent? Se restaurará el último punto de restauración.",
+  })
+);
+$("btn-install").addEventListener("click", () => act("install-app", { button: $("btn-install") }));
+$("switch-view").addEventListener("click", () => setView(currentView === "launcher" ? "installer" : "launcher"));
+$("toggle-log").addEventListener("click", () => {
+  logVisible = !logVisible;
+  $("log-output").hidden = !logVisible;
+  $("toggle-log").textContent = logVisible ? "Ocultar" : "Ver";
+});
+$("toggle-log-installer").addEventListener("click", () => {
+  logVisible = !logVisible;
+  $("log-output-installer").hidden = !logVisible;
+  $("toggle-log-installer").textContent = logVisible ? "Ocultar" : "Ver";
+  $("log-output").hidden = !logVisible;
+  $("toggle-log").textContent = logVisible ? "Ocultar" : "Ver";
+});
+$("copy-log").addEventListener("click", copyLog);
+$("copy-log-installer").addEventListener("click", copyLog);
+
+setView("launcher");
 refresh();

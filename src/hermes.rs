@@ -379,7 +379,8 @@ impl App {
         }
         let _ = fs::set_permissions(&self.paths.app_bin, fs::Permissions::from_mode(0o755));
         let desktop = format!(
-            "[Desktop Entry]\nType=Application\nName=Hermes DKN\nComment=Lanzador, instalador y actualizador de Hermes Agent\nExec={} --launcher\nIcon=hermes-dkn\nTerminal=false\nCategories=Development;Utility;\nStartupNotify=true\n",
+            "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Hermes DKN\nGenericName=Lanzador de Hermes Agent\nComment=Lanzador, instalador y actualizador de Hermes Agent\nExec={} --launcher\nTryExec={}\nIcon=hermes-dkn\nTerminal=false\nCategories=Development;Utility;\nStartupNotify=true\n",
+            self.paths.app_bin.display(),
             self.paths.app_bin.display()
         );
         if let Err(error) = fs::write(&self.paths.desktop, desktop) {

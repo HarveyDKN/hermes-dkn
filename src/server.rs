@@ -3,7 +3,7 @@
 //! Escucha únicamente en 127.0.0.1, valida `Host` y exige un token por sesión
 //! para la página y la API. Los assets estáticos no son secretos.
 
-use crate::hermes::{App, UI_CSS, UI_HTML, UI_JS};
+use crate::hermes::{App, BUNDLED_VERSION, ICON_SVG, UI_CSS, UI_HTML, UI_JS};
 use serde_json::json;
 use std::io::Read;
 use std::sync::Arc;
@@ -43,12 +43,16 @@ fn handle(app: &Arc<App>, mut request: Request) -> std::io::Result<()> {
         if !token_ok(&query, app) {
             return respond(request, 401, "text/plain; charset=utf-8", b"Unauthorized".to_vec());
         }
+        let html = UI_HTML.replace("__VERSION__", BUNDLED_VERSION);
         return respond(
             request,
             200,
             "text/html; charset=utf-8",
-            UI_HTML.as_bytes().to_vec(),
+            html.into_bytes(),
         );
+    }
+    if is_get && path == "/logo.svg" {
+        return respond(request, 200, "image/svg+xml", ICON_SVG.as_bytes().to_vec());
     }
     if is_get && path == "/style.css" {
         return respond(request, 200, "text/css; charset=utf-8", UI_CSS.as_bytes().to_vec());
@@ -132,6 +136,11 @@ fn run_action(app: &Arc<App>, action: &str) -> (bool, Option<String>, String) {
             let message = app.status().message;
             (true, None, message)
         }
+        "stop" => {
+            app.stop_owned_gateway();
+            app.refresh();
+            (true, None, "Gateway detenido.".into())
+        }
         "refresh" => {
             app.refresh();
             (true, None, app.status().message)
@@ -169,7 +178,7 @@ fn respond(request: Request, code: u16, content_type: &str, body: Vec<u8>) -> st
     if content_type.starts_with("text/html") {
         response.add_header(header(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; \
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; \
              connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         ));
     }
