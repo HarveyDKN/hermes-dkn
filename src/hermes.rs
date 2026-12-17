@@ -45,6 +45,8 @@ pub struct Status {
     pub launcher_asset_name: Option<String>,
     pub launcher_checking: bool,
     pub launcher_checked: bool,
+    pub dependencies_ok: Option<bool>,
+    pub dependencies_message: Option<String>,
     pub message: String,
 }
 
@@ -329,6 +331,7 @@ impl App {
                 self.set_message(&error);
             }
         }
+        self.check_dependencies();
     }
 
     /// Lanza la webapp oficial y devuelve el enlace de un solo uso para el webview.
@@ -384,7 +387,10 @@ impl App {
     /// Lanza la comprobación de release del lanzador en segundo plano.
     pub fn start_update_check(self: &Arc<Self>) {
         let app = self.clone();
-        std::thread::spawn(move || app.check_launcher_update());
+        std::thread::spawn(move || {
+            app.check_dependencies();
+            app.check_launcher_update();
+        });
     }
 
     pub fn check_launcher_update(&self) {
@@ -496,6 +502,48 @@ impl App {
         }
         self.refresh();
         Ok(format!("Hermes DKN actualizado a v{version}."))
+    }
+
+    pub fn open_browser(&self) -> Result<String, String> {
+        let url = self.launch_hermes()?;
+        Command::new("xdg-open")
+            .arg(&url)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|error| format!("No se pudo abrir el navegador: {error}"))?;
+        Ok("Abriendo Hermes en el navegador…".into())
+    }
+
+    /// Comprueba el entorno de Hermes sin modificar nada.
+    pub fn check_dependencies(&self) {
+        if self.hermes_bin().is_none() {
+            return;
+        }
+        match self.run_hermes(&["doctor"]) {
+            Ok((ok, text)) => {
+                let has_failure = text.chars().any(|c| c == '✗' || c == '✖');
+                let verified = !has_failure;
+                let message = if verified && ok {
+                    "Entorno de Hermes verificado.".to_string()
+                } else if verified {
+                    "Entorno de Hermes verificado; doctor tiene avisos no críticos.".to_string()
+                } else {
+                    "Hermes doctor reportó problemas; revisa el registro.".to_string()
+                };
+                if let Ok(mut status) = self.status.lock() {
+                    status.dependencies_ok = Some(verified);
+                    status.dependencies_message = Some(message);
+                }
+            }
+            Err(error) => {
+                if let Ok(mut status) = self.status.lock() {
+                    status.dependencies_ok = Some(false);
+                    status.dependencies_message = Some(error);
+                }
+            }
+        }
     }
 
     pub fn open_release(&self) {
@@ -650,6 +698,11 @@ impl App {
     pub fn update_hermes(&self) {
         if self.hermes_bin().is_none() {
             self.set_message("Hermes Agent no está instalado.");
+            return;
+        }
+        self.check_dependencies();
+        if self.status().dependencies_ok == Some(false) {
+            self.set_message("El entorno de Hermes no está verificado; no se actualizó.");
             return;
         }
         let restore = match self.create_restore() {

@@ -49,6 +49,7 @@ function render(s) {
   $("btn-launch").hidden = !installed;
   $("btn-launch").disabled = !installed;
   $("btn-launch-install").hidden = installed;
+  $("btn-open-browser").hidden = !installed;
   $("btn-stop").hidden = !s.gateway_owned;
 
   $("card-hermes").textContent = installed ? (s.hermes_version || "instalado") : "No instalado";
@@ -104,6 +105,8 @@ function render(s) {
   $("agent-hint").textContent = installed
     ? "Hermes Agent está disponible. Comprobar actualización solo consulta; actualizar crea un punto de restauración antes de tocar nada."
     : "Hermes Agent todavía no está en este equipo. Puedes instalarlo con su instalador oficial.";
+  $("dependencies-hint").textContent = s.dependencies_message || "Entorno de Hermes: sin verificar.";
+  $("dependencies-hint").className = "hint " + (s.dependencies_ok === true ? "ok" : s.dependencies_ok === false ? "bad" : "");
   $("btn-install-hermes").hidden = installed;
   $("btn-check").disabled = !installed;
   $("btn-update").hidden = !s.update_available;
@@ -187,6 +190,7 @@ async function copyLog() {
 
 $("btn-launch").addEventListener("click", () => act("launch", { button: $("btn-launch") }));
 $("btn-stop").addEventListener("click", () => act("stop", { button: $("btn-stop") }));
+$("btn-open-browser").addEventListener("click", () => act("open-browser", { button: $("btn-open-browser") }));
 $("btn-launch-install").addEventListener("click", () =>
   act("install-hermes", {
     button: $("btn-launch-install"),

@@ -151,6 +151,10 @@ fn run_action(app: &Arc<App>, action: &str) -> (bool, Option<String>, String) {
             app.open_release();
             (true, None, "Release abierta.".into())
         }
+        "open-browser" => match app.open_browser() {
+            Ok(message) => (true, None, message),
+            Err(error) => (false, None, error),
+        }
         "stop" => {
             app.stop_owned_gateway();
             app.refresh();

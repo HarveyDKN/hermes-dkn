@@ -41,6 +41,12 @@ fn main() {
         }
         return;
     }
+    if args.iter().any(|arg| arg == "--check-deps") {
+        let app = App::new();
+        app.check_dependencies();
+        println!("{}", serde_json::to_string_pretty(&app.status()).unwrap_or_default());
+        return;
+    }
     if args.iter().any(|arg| arg == "--install") {
         let app = App::new();
         app.install_app();
@@ -136,7 +142,7 @@ fn print_help() {
     println!(
         "{APP_NAME} {BUNDLED_VERSION}\n\
          Lanzador, instalador y actualizador de Hermes Agent.\n\n\
-         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest] [--install] [--check-launcher] [--update-launcher]\n\n\
+         Uso:\n  hermes-dkn [--launcher] [--version] [--selftest] [--install] [--check-launcher] [--check-deps] [--update-launcher]\n\n\
          La interfaz se abre en una ventana propia. Hermes se conserva en ~/.hermes.\n\
          No se instala autostart ni se actualiza en silencio."
     );

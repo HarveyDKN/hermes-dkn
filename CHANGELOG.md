@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.4] - 2026-12-17
+
+- Abrir en el navegador con enlace fresco de la webapp de Hermes.
+- Verificación del entorno con `hermes doctor` y `--check-deps`.
+- Preflight de dependencias antes de actualizar Hermes.
+
 ## [0.0.3] - 2026-12-17
 
 - Comprobación remota de la release del lanzador, cacheada 24 h.

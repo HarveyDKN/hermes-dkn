@@ -7,7 +7,7 @@ use crate::hermes::{
 
 pub fn run() -> bool {
     let mut checks: Vec<(&str, bool)> = Vec::new();
-    checks.push(("versión 0.0.3", BUNDLED_VERSION == "0.0.3"));
+    checks.push(("versión 0.0.4", BUNDLED_VERSION == "0.0.4"));
     checks.push(("parseo de versión", first_version("Hermes Agent v0.23.1") == Some("0.23.1".into())));
     checks.push((
         "parseo de actualización",
