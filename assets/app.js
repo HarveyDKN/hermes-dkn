@@ -248,6 +248,18 @@ async function pollLauncher() {
   }
 }
 
+document.querySelectorAll("#view-launcher .card[data-goto]").forEach((card) => {
+  const go = () => {
+    setView("installer");
+    const target = document.getElementById(card.dataset.goto);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  };
+  card.addEventListener("click", go);
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); go(); }
+  });
+});
+
 setView("launcher");
 refresh().then(() => {
   if (status && !status.launcher_checked) setTimeout(pollLauncher, 1500);

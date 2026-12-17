@@ -152,6 +152,8 @@
   .card .v { display: block; font-size: 14.5px; overflow-wrap: anywhere; }
   .card .v.mono { font-size: 12.5px; color: #d8d8e2; }
   .card .meta { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .card[data-goto] { cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+  .card[data-goto]:hover, .card[data-goto]:focus-visible { border-color: rgba(255, 122, 69, 0.55); background: linear-gradient(180deg, rgba(255,122,69,.06), rgba(255,255,255,.02)); transform: translateY(-2px); outline: none; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--muted); vertical-align: 1px; }
   .dot.ok { background: var(--green); box-shadow: 0 0 12px rgba(60, 217, 154, 0.55); }
   .dot.bad { background: var(--danger); box-shadow: 0 0 12px rgba(255, 90, 90, 0.5); }

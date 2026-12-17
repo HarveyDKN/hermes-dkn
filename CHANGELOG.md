@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.6] - 2026-12-17
+
+- Las tarjetas del lanzador abren el instalador en la sección correspondiente.
+
 ## [0.0.5] - 2026-12-17
 
 - El chequeo de release del lanzador consulta GitHub al arrancar; ya no se queda 24 h con una versión vieja en caché.
