@@ -69,7 +69,7 @@ encuentra). Si el entorno no permite FUSE, el script usa `--appimage-extract-and
 
 Salida:
 
-- `dist/Hermes-DKN-0.0.4-x86_64.AppImage`
+- `dist/Hermes-DKN-0.0.5-x86_64.AppImage`
 - `dist/SHA256SUMS`
 
 Normalmente el AppImage se ejecuta directo: FUSE lo monta y lo lanza. En este equipo
@@ -80,7 +80,7 @@ especial.
 un temporal y la ejecuta sin montarla. Es la misma app, pero arranca más lento:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.4-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Hermes-DKN-0.0.5-x86_64.AppImage
 ```
 
 Para usar un `appimagetool` ya instalado:

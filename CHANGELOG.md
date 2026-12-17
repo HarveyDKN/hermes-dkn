@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.5] - 2026-12-17
+
+- El chequeo de release del lanzador consulta GitHub al arrancar; ya no se queda 24 h con una versión vieja en caché.
+
 ## [0.0.4] - 2026-12-17
 
 - Abrir en el navegador con enlace fresco de la webapp de Hermes.

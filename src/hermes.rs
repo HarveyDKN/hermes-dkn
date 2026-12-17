@@ -387,9 +387,10 @@ impl App {
     /// Lanza la comprobación de release del lanzador en segundo plano.
     pub fn start_update_check(self: &Arc<Self>) {
         let app = self.clone();
-        std::thread::spawn(move || {
+        std::thread::spawn(move || loop {
             app.check_dependencies();
             app.check_launcher_update();
+            std::thread::sleep(std::time::Duration::from_secs(600));
         });
     }
 
@@ -398,14 +399,6 @@ impl App {
             status.launcher_checking = true;
         }
         let cache_path = self.paths.app_cache.join("launcher-update.json");
-        if let Ok(raw) = fs::read_to_string(&cache_path) {
-            if let Ok(cache) = serde_json::from_str::<LauncherCache>(&raw) {
-                if now_secs().saturating_sub(cache.checked_at) < 24 * 60 * 60 {
-                    self.apply_launcher_cache(&cache);
-                    return;
-                }
-            }
-        }
         match fetch_launcher_release() {
             Ok(cache) => {
                 let _ = fs::create_dir_all(&self.paths.app_cache);
