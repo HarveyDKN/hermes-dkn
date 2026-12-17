@@ -1,0 +1,5 @@
+/target/
+/.cache/
+/dist/*.AppImage
+/.temporales/
+*.log
